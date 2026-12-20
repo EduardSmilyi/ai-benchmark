@@ -1,0 +1,23 @@
+// Fallback agent connection: `opencode run --format json` (one-shot) instead of the ACP server.
+// Use it if `opencode acp` misbehaves; metrics and folders are the same.
+{
+  "mode": "acp",
+  "name": "opencode-run-strata",
+  "agent": {
+    "driver": "opencode-run",
+    "command": ["opencode", "run"],
+    "args": ["--standalone"],
+    "upstream_base_url": "http://127.0.0.1:8080",
+    "api_key_from_env_file": { "file": "~/.claude/plugins/data/local-agent-*/env", "key": "ANTHROPIC_AUTH_TOKEN" },
+    "redirect": {
+      "env": {
+        "OPENCODE_CONFIG_CONTENT": {
+          "providers": { "strata": { "settings": { "baseURL": "{proxy_url}/v1" } } },
+          "share": "disabled"
+        }
+      }
+    }
+  },
+  "health_url": "http://127.0.0.1:8080/health",
+  "proxy": true
+}

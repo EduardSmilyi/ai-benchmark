@@ -1,0 +1,23 @@
+// Bare local model over its OpenAI-compatible API (Strata on port 8080).
+// The API key is read from the STRATA_API_KEY environment variable, or else from the
+// local-agent plugin's env file; it is never written to the results.
+{
+  "mode": "mcp",
+  "name": "strata-qwen4-openai",
+  "api": {
+    "format": "openai",
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "qwen4-35b-a3b-gsq-rco-iq3_s",
+    "api_key_env": "STRATA_API_KEY",
+    "api_key_from_env_file": {
+      "file": "~/.claude/plugins/data/local-agent-*/env",
+      "key": "ANTHROPIC_AUTH_TOKEN"
+    },
+    "headers": {},
+    "params": {
+      "temperature": 0.3,
+      "max_tokens": 16384
+    }
+  },
+  "health_url": "http://127.0.0.1:8080/health"
+}

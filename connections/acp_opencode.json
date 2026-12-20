@@ -1,0 +1,29 @@
+// Local model driven by opencode over the Agent Client Protocol (`opencode acp`, JSON-RPC on stdio).
+// The harness points opencode's "strata" provider at its metering proxy through
+// OPENCODE_CONFIG_CONTENT (highest-priority config source); everything else comes from
+// your normal ~/.config/opencode/opencode.jsonc.
+{
+  "mode": "acp",
+  "name": "opencode-acp-strata",
+  "agent": {
+    "driver": "acp",
+    "command": ["opencode", "acp"],
+    "args": [],
+    "env": {},
+    "upstream_base_url": "http://127.0.0.1:8080",
+    // only used to read the model list (/v1/models) for the report
+    "api_key_from_env_file": { "file": "~/.claude/plugins/data/local-agent-*/env", "key": "ANTHROPIC_AUTH_TOKEN" },
+    "redirect": {
+      "env": {
+        "OPENCODE_CONFIG_CONTENT": {
+          "providers": { "strata": { "settings": { "baseURL": "{proxy_url}/v1" } } },
+          "share": "disabled"
+        }
+      }
+    }
+    // "model": "strata/qwen4-35b-a3b-ultra",   // optional: sent with session/set_model
+    // "session_mode": "build"                  // optional: sent with session/set_mode
+  },
+  "health_url": "http://127.0.0.1:8080/health",
+  "proxy": true
+}

@@ -1,0 +1,177 @@
+# LocalAITest
+
+Benchmark harness for local LLM setups. It runs a **test plan** (JSON) made of **test cases** (Markdown) against one **connection** (JSON). It meters every LLM request and writes a results folder for each session, with the full conversation, the code the model produced, speed and token metrics, and a quality score.
+
+Two modes:
+
+| mode | what is tested | how |
+|---|---|---|
+| `mcp` | the **bare model** over its HTTP API (OpenAI or Anthropic format) | direct chat requests: single and multi-turn, tools, images, long context |
+| `acp` | the model **driven by an agent** | `opencode acp` (Agent Client Protocol), Claude Code in print mode (`claude-local` setup), or `opencode run` |
+
+It uses only the Python standard library (3.11+). Agent tests also need the toolchains they build with: .NET SDK, Node.js and Python.
+
+## Quick start
+
+```powershell
+# bare model, 3 quick tests
+python -m localaitest mcp -c connections/mcp_strata_openai.json -p testplans/mcp_quick.json -l qwen4
+
+# all bare-model tests, judged by Claude Code
+python -m localaitest mcp -c connections/mcp_strata_openai.json -p testplans/mcp_default.json -l qwen4 --judge claude
+
+# agent tests with opencode (ACP) or Claude Code on the local model
+python -m localaitest acp -c connections/acp_opencode.json     -p testplans/acp_default.json -l qwen4-opencode
+python -m localaitest acp -c connections/acp_claude_local.json -p testplans/acp_default.json -l qwen4-claude --only it-question,web-research
+
+python -m localaitest list -p testplans/acp_default.json                      # what is in a plan
+python -m localaitest mcp ... --dry-run                                       # validate files, show what would run
+python -m localaitest judge results/qwen4_mcp_2026-12-16_16-13-47 [--force]   # (re)score a session later
+```
+
+Common options: `--only id,tag`, `--repeat N`, `--timeout-min M`, `--judge auto|claude|none`, `--judge-model opus`, `--out DIR`, `--save-raw` (also keep raw HTTP streams).
+`mcp` only: `--temperature`, `--max-tokens`, `--reasoning-effort`, `--no-stream`, `--param key=json`.
+`acp` only: `--max-turns`, `--agent-model`, `--no-proxy`.
+
+## How metering works
+
+Each session starts a small **reverse proxy** on `127.0.0.1:<random port>`. The API client, or the agent, is pointed at it:
+- `mcp`: always.
+- `acp`: through the connection's `redirect` block (an env var such as `ANTHROPIC_BASE_URL` or `OPENCODE_CONFIG_CONTENT`).
+
+The proxy relays requests and SSE streams unchanged and records each request:
+- timing: time to first token and generation time
+- usage: prompt, output, cached and reasoning tokens
+- the server's own `timings` block when it sends one (llama.cpp / llama-swap / Strata do): `prompt_per_second`, `predicted_per_second`, speculative-decoding acceptance
+
+Server-reported speeds win over the proxy's clock. Auth headers are never logged.
+
+With `--no-proxy` or `"proxy": false`, token totals come from the agent's own report and per-request speeds are unavailable.
+
+## Results
+
+Folders are never deleted by the tool; clean them up yourself.
+
+```
+results/<label>_<mode>_<YYYY-MM-DD_HH-MM-SS>/
+  session.json                 CLI args, connection (secrets redacted), plan, model info, host
+  summary.md|json|csv          table of all runs + session totals (rewritten after every run)
+  01_<test-id>/                one folder per run (_r2, _r3 … with --repeat)
+    prompt.md                  the exact task
+    chat_log.md                readable full LLM conversation (new messages per request, reasoning, tool calls)
+    conversation.jsonl         raw request/response per LLM call, with timing and usage
+    agent_events.jsonl         acp: raw agent stream (ACP updates / stream-json / opencode JSON)
+    agent_command.json         acp: the command line used
+    answer.md | final_reply.md mcp: model replies | acp: agent's last chat message
+    workspace/                 the implementation (acp) or code blocks from the replies (mcp)
+    checks.json, checks/*.log  automatic check results and build/test logs
+    quality.json, quality.md   judge verdict, or a template for manual review
+    metrics.json               all metrics of the run
+    stderr.log                 acp: agent stderr
+```
+
+### Metrics (per run, plus session totals)
+
+| metric | meaning |
+|---|---|
+| `wall_time_s` | implementation time (whole run) |
+| `read_speed_tps_avg/max` | prompt processing speed, tokens/s (uncached prompt tokens) |
+| `gen_speed_tps_avg/max` | generation speed, tokens/s |
+| `ttft_s_avg/max` | time to first token |
+| `context_tokens_peak`, `context_used_pct` | largest prompt+output in one request, and as % of the context window |
+| `input/output/cached/reasoning_tokens_total`, `reasoning_share_pct` | token totals; share of output spent on reasoning |
+| `llm_requests`, `llm_requests_failed`, `agent_turns` | request counts; agent turns where the agent reports them |
+| `tool_calls_total`, `tool_calls_by_agent`, `tool_errors` | tool use and failed tool calls |
+| `checks_passed/total` | automatic checks (builds, unit tests, regex, JSON, tool calls …) |
+| `quality_score` (0–10), `quality_pass` | Claude Code judge, or `null` for manual review |
+| `files`, `lines`, `lines_by_ext` | size of what was produced (dependency/build folders excluded) |
+| `output_tps_wall`, `draft_accept_pct`, `exit_code`, `status` | output per wall second, speculative decoding acceptance, agent exit, ok/error/timeout |
+
+### Quality
+
+`--judge claude` (the default when `claude` is on PATH) runs the real Claude Code, not the local model, read-only in the run folder. It sees the task, the rubric, the reply and the conversation, inspects the workspace, and returns a score from 0 to 10 with strengths and issues. Web tools are added for tests that set `judge_tools`.
+
+`--judge none` leaves `quality.md` as a template to fill in by hand. You can score later with `python -m localaitest judge <session>`.
+
+## Connection files
+
+One JSON shape (comments allowed); `"mode"` selects the schema.
+
+```jsonc
+// mcp: bare model
+{ "mode": "mcp", "name": "my-model",
+  "api": { "format": "openai",                       // or "anthropic"
+           "base_url": "http://127.0.0.1:8080/v1",
+           "model": "model-id",
+           "api_key_env": "MY_KEY",                  // or "api_key", or "api_key_from_env_file": {"file", "key"}
+           "headers": {}, "params": { "temperature": 0.3, "max_tokens": 16384 } },
+  "health_url": "http://127.0.0.1:8080/health",
+  "context_window": 262144 }                         // optional; otherwise read from /v1/models
+
+// acp: agent
+{ "mode": "acp", "name": "my-agent",
+  "agent": { "driver": "acp",                        // acp | claude-cli | opencode-run
+             "command": ["opencode", "acp"], "args": [],
+             "env": {}, "env_file": "path/to/KEY=VALUE file", "unset_env": [],
+             "paths": { "name": "glob/path" },       // usable as {name}
+             "upstream_base_url": "http://127.0.0.1:8080",
+             "redirect": { "env": { "VAR": "{proxy_url}" }, "args": [] },
+             "model": "optional", "session_mode": "optional (ACP)" },
+  "health_url": "...", "proxy": true }
+```
+
+Placeholders: `{proxy_url}`, `{upstream_url}`, `{workspace}`, `{run_dir}`, `{model}`, `{env:NAME}`.
+
+The included connections target the Strata server on port 8080:
+- `mcp_strata_openai.json` and `mcp_strata_anthropic.json`: the bare model.
+- `acp_opencode.json`: opencode over ACP.
+- `acp_opencode_run.json`: `opencode run`.
+- `acp_claude_local.json`: Claude Code with the `local-agent` plugin env, which is what `claude-local` uses. It runs with `bypassPermissions` so it can build and test without prompts. The agent works in the run's workspace folder, but the commands it runs are not sandboxed.
+
+API keys are read from an env var or from the local-agent plugin's env file. They never appear in the results.
+
+## Test plans
+
+```jsonc
+{ "name": "my-plan", "mode": "mcp", "description": "...",
+  "defaults": { "timeout_min": 15 },
+  "tests": [ "../tests/mcp/01_knowledge.md",
+             { "file": "../tests/mcp/06_long_context.md", "id": "long-context-128k",
+               "timeout_min": 40, "repeat": 2, "enabled": true,
+               "params": { "temperature": 0 }, "vars": { "context_tokens": 128000 } } ] }
+```
+
+Priority, lowest first: plan `defaults`, the test's front matter, the plan entry, then CLI flags.
+
+## Test case files
+
+```markdown
+---
+id: my-test
+title: Human readable title
+timeout_min: 30
+tags: [quick, code]
+judge_tools: Read,Grep,Glob,WebSearch,WebFetch   # optional
+generator: needle                                # optional: builds {haystack}; context_tokens, needle_depth, needles, seed
+---
+## System        (mcp, optional)
+## Prompt        first user message; {vars} are substituted
+## Turn 2        (mcp, optional) more user turns
+## Tools         (mcp, optional) ```json {"tools": [...OpenAI tools...], "results": {"tool_name": <mock result>}} ```
+## Image         (mcp, optional) image paths relative to the file
+## Expected      (optional) reference answer for the judge
+## Rubric        how the judge should score
+## Checks        ```json [ {"type": "...", "label": "..."} ] ```
+```
+
+Check types: `regex`, `not_regex`, `json` (required keys and types, `equals`, `exact_keys`), `python_tests` (runs hidden tests against the last Python block of the reply), `shell` (build or test commands in the workspace; `{venv_python}`, `{python}`), `file_exists`, `tool_call` (`min_count`/`max_count`), `word_count`, `url_count`. Targets: `answer`, `all`, `turn:N`, `file:<glob>`, combined with `+`.
+
+### Included tests
+
+**mcp** (`testplans/mcp_default.json`, `mcp_quick.json`): knowledge, math reasoning, Python coding with hidden tests, strict JSON extraction, tool calling, needle-in-haystack at 32k and 128k, multi-turn memory, summarization under limits, multilingual (EN/UK/PL), hallucination calibration, vision.
+
+**acp** (`testplans/acp_default.json`, `acp_quick.json`): scripted IT question, web research with sources, C# algorithmic CLI (`dotnet build`/`dotnet test`), Astro portfolio for Eduard Smilyi (`npm run build`), Django + SQLite full-stack app with animations (`manage.py check/migrate/test`).
+
+Notes:
+- Claude Code's built-in `WebSearch` is a server-side Anthropic tool, so on a local model the agent has to rely on `WebFetch`. opencode has its own web fetch tool.
+- The C# test needs the .NET SDK on PATH, the Astro test Node.js, and the Django test Python. Without them, the build checks fail.

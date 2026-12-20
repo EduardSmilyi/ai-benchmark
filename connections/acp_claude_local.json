@@ -1,0 +1,30 @@
+// Local model driven by Claude Code (what `claude-local` runs), in print mode with stream-json output.
+// The harness starts `claude` itself with the local-agent plugin's env file and overrides
+// ANTHROPIC_BASE_URL with its metering proxy (claude-local.ps1 would overwrite that variable).
+// bypassPermissions lets the agent run builds and tests without prompts: it acts only in the
+// run's workspace folder, but commands it runs are not sandboxed.
+{
+  "mode": "acp",
+  "name": "claude-local-strata",
+  "agent": {
+    "driver": "claude-cli",
+    "command": ["claude"],
+    "args": ["--setting-sources", "project,local", "--permission-mode", "bypassPermissions"],
+    "env_file": "~/.claude/plugins/data/local-agent-*/env",
+    "unset_env": ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "ANTHROPIC_API_KEY",
+                  "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_USE_BEDROCK",
+                  "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_GATEWAY",
+                  "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_ANTHROPIC_AWS"],
+    "env": {
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+      "CLAUDE_CODE_MAX_RETRIES": "3"
+    },
+    "upstream_base_url": "http://127.0.0.1:8080",
+    "api_key_from_env_file": { "file": "~/.claude/plugins/data/local-agent-*/env", "key": "ANTHROPIC_AUTH_TOKEN" },
+    "redirect": {
+      "env": { "ANTHROPIC_BASE_URL": "{proxy_url}" }
+    }
+  },
+  "health_url": "http://127.0.0.1:8080/health",
+  "proxy": true
+}
