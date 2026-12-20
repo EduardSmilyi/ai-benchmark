@@ -1,15 +1,10 @@
-﻿# Default ignored files
+# Personal IDE state
 /shelf/
 /workspace.xml
-# Rider ignored files
-/contentModel.xml
-/modules.xml
-/projectSettingsUpdater.xml
-/.idea.Test.iml
-# Editor-based HTTP Client requests
 /httpRequests/
-# Ignored default folder with query files
 /queries/
-# Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+# Written by Rider when it opens this folder
+/indexLayout.xml
+/projectSettingsUpdater.xml

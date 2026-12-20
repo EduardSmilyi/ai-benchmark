@@ -1,0 +1,12 @@
+// Short smoke plan for the bare model (a few minutes).
+{
+  "name": "mcp-quick",
+  "mode": "mcp",
+  "description": "Smoke test: knowledge, Python coding, tool calling.",
+  "defaults": { "timeout_min": 10 },
+  "tests": [
+    "../tasks/mcp/01_knowledge.md",
+    "../tasks/mcp/03_python_coding.md",
+    "../tasks/mcp/05_tool_calling.md"
+  ]
+}

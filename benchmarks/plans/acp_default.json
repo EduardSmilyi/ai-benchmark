@@ -1,0 +1,15 @@
+// Agent plan: the model driven by an agent (opencode acp, Claude Code, …) building real things.
+// Expect several hours for the full plan. Run a subset with --only it-question,web-research
+{
+  "name": "acp-default",
+  "mode": "acp",
+  "description": "IT question, web research, C# algorithmic CLI, Astro portfolio (art), Django full-stack app.",
+  "defaults": { "timeout_min": 60 },
+  "tests": [
+    { "file": "../tasks/acp/01_it_question.md" },
+    { "file": "../tasks/acp/02_web_research.md" },
+    { "file": "../tasks/acp/03_csharp_cli.md" },
+    { "file": "../tasks/acp/04_astro_portfolio.md" },
+    { "file": "../tasks/acp/05_django_fullstack.md" }
+  ]
+}

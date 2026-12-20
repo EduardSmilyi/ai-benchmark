@@ -1,5 +1,0 @@
-# LocalAITest uses only the Python standard library (Python 3.11+).
-# External tools used by tests and drivers (not pip packages):
-#   claude (Claude Code)  - judge, and the claude-cli agent driver
-#   opencode              - acp / opencode-run agent drivers
-#   dotnet, node/npm      - build checks of the C# and Astro agent tests

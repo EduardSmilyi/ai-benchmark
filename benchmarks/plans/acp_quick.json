@@ -1,0 +1,7 @@
+// Smoke plan for an agent connection: one short task.
+{
+  "name": "acp-quick",
+  "mode": "acp",
+  "description": "Smoke test: one scripted IT question.",
+  "tests": [ "../tasks/acp/01_it_question.md" ]
+}

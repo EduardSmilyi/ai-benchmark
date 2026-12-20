@@ -1,0 +1,24 @@
+// Bare-model plan: tests the model from different perspectives.
+// Each entry: "file" (relative to this plan) plus optional overrides:
+//   id, timeout_min, repeat, enabled, params {request params}, vars {test variables}
+{
+  "name": "mcp-default",
+  "mode": "mcp",
+  "description": "Knowledge, reasoning, coding, strict instructions, tool calling, long context (32k and 128k), multi-turn memory, summarization, multilingual, hallucination and vision.",
+  "defaults": { "timeout_min": 15, "repeat": 1 },
+  "tests": [
+    { "file": "../tasks/mcp/01_knowledge.md" },
+    { "file": "../tasks/mcp/02_math_reasoning.md" },
+    { "file": "../tasks/mcp/03_python_coding.md" },
+    { "file": "../tasks/mcp/04_instruction_json.md" },
+    { "file": "../tasks/mcp/05_tool_calling.md" },
+    { "file": "../tasks/mcp/06_long_context.md" },
+    { "file": "../tasks/mcp/06_long_context.md", "id": "long-context-128k", "timeout_min": 40,
+      "vars": { "context_tokens": 128000, "needle_depth": 0.6, "seed": 11 } },
+    { "file": "../tasks/mcp/07_multiturn_memory.md" },
+    { "file": "../tasks/mcp/08_summarization.md" },
+    { "file": "../tasks/mcp/09_multilingual.md" },
+    { "file": "../tasks/mcp/10_hallucination.md" },
+    { "file": "../tasks/mcp/11_vision.md", "enabled": true }
+  ]
+}

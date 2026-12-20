@@ -1,0 +1,17 @@
+[project]
+name = "ai-benchmark"
+version = "0.2.0"
+description = "Benchmark harness for local LLM setups: bare model APIs and agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []  # the standard library only
+
+# An application started with `python src`, not an installable package.
+# Development tools: pip install --group dev
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

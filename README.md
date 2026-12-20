@@ -1,6 +1,6 @@
-# LocalAITest
+# AI Benchmark
 
-Benchmark harness for local LLM setups. It runs a **test plan** (JSON) made of **test cases** (Markdown) against one **connection** (JSON). It meters every LLM request and writes a results folder for each session, with the full conversation, the code the model produced, speed and token metrics, and a quality score.
+Benchmark harness for local LLM setups. It runs a **test plan** (JSON) made of **tasks** (Markdown) against one **connection** (JSON). It meters every LLM request and writes a results folder for each session, with the full conversation, the code the model produced, speed and token metrics, and a quality score.
 
 Two modes:
 
@@ -9,29 +9,62 @@ Two modes:
 | `mcp` | the **bare model** over its HTTP API (OpenAI or Anthropic format) | direct chat requests: single and multi-turn, tools, images, long context |
 | `acp` | the model **driven by an agent** | `opencode acp` (Agent Client Protocol), Claude Code in print mode (`claude-local` setup), or `opencode run` |
 
-It uses only the Python standard library (3.11+). Agent tests also need the toolchains they build with: .NET SDK, Node.js and Python.
+It needs Python 3.11+ and no Python packages. Plans and drivers use external tools where needed: `claude` (the judge and the `claude-cli` driver), `opencode` (the `acp` and `opencode-run` drivers), and the .NET SDK, Node.js and Python for the build checks of the agent tasks.
+
+## Project layout
+
+```
+src/                     source root; start with `python src`
+  cli.py                 command line
+  config/                connection, plan and task files: loading and validation
+  core/                  sessions, re-judging, generated prompts, workspace scanning
+  llm/                   metering proxy, response parsing, speed metrics
+  drivers/               bare model API, ACP agents, Claude Code, opencode run
+  quality/               automatic checks and the judge
+  reporting/             chat logs and session summaries
+benchmarks/
+  connections/           how to reach a model or agent
+  plans/                 which tasks to run
+  tasks/mcp, tasks/acp/  the tasks, one Markdown file each
+tests/                   unit tests of the harness (no LLM needed)
+results/                 one folder per session (not in git)
+.run/                    shared PyCharm run configurations
+```
 
 ## Quick start
 
 ```powershell
 # bare model, 3 quick tests
-python -m localaitest mcp -c connections/mcp_strata_openai.json -p testplans/mcp_quick.json -l qwen4
+python src mcp -c benchmarks/connections/mcp_strata_openai.json -p benchmarks/plans/mcp_quick.json -l qwen4
 
 # all bare-model tests, judged by Claude Code
-python -m localaitest mcp -c connections/mcp_strata_openai.json -p testplans/mcp_default.json -l qwen4 --judge claude
+python src mcp -c benchmarks/connections/mcp_strata_openai.json -p benchmarks/plans/mcp_default.json -l qwen4 --judge claude
 
 # agent tests with opencode (ACP) or Claude Code on the local model
-python -m localaitest acp -c connections/acp_opencode.json     -p testplans/acp_default.json -l qwen4-opencode
-python -m localaitest acp -c connections/acp_claude_local.json -p testplans/acp_default.json -l qwen4-claude --only it-question,web-research
+python src acp -c benchmarks/connections/acp_opencode.json     -p benchmarks/plans/acp_default.json -l qwen4-opencode
+python src acp -c benchmarks/connections/acp_claude_local.json -p benchmarks/plans/acp_default.json -l qwen4-claude --only it-question,web-research
 
-python -m localaitest list -p testplans/acp_default.json                      # what is in a plan
-python -m localaitest mcp ... --dry-run                                       # validate files, show what would run
-python -m localaitest judge results/qwen4_mcp_2026-12-16_16-13-47 [--force]   # (re)score a session later
+python src list -p benchmarks/plans/acp_default.json                      # what is in a plan
+python src mcp ... --dry-run                                       # validate files, show what would run
+python src judge results/qwen4_mcp_2026-12-16_16-13-47 [--force]   # (re)score a session later
 ```
 
 Common options: `--only id,tag`, `--repeat N`, `--timeout-min M`, `--judge auto|claude|none`, `--judge-model opus`, `--out DIR`, `--save-raw` (also keep raw HTTP streams).
 `mcp` only: `--temperature`, `--max-tokens`, `--reasoning-effort`, `--no-stream`, `--param key=json`.
 `acp` only: `--max-turns`, `--agent-model`, `--no-proxy`.
+
+## Development in PyCharm
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install --group dev
+.venv\Scripts\python -m pytest
+```
+
+Open the repository folder and select `.venv` as the project interpreter. `src` is marked as the source root, `tests` as the test root, and `results` is excluded from indexing. The run configurations (Unit tests, List plan, MCP quick/full, ACP quick/full) appear in the Run menu. The MCP and ACP ones need the LLM server running.
+
+To add a check type, write a function in `src/quality/checks.py` and add it to `CHECK_TYPES`. To add an agent driver, subclass `AgentDriver` or `OneShotDriver` from `src/drivers/base.py`, add it to `AGENT_DRIVERS` in `src/drivers/__init__.py`, and allow its name in `src/config/connection.py`.
 
 ## How metering works
 
@@ -91,7 +124,7 @@ results/<label>_<mode>_<YYYY-MM-DD_HH-MM-SS>/
 
 `--judge claude` (the default when `claude` is on PATH) runs the real Claude Code, not the local model, read-only in the run folder. It sees the task, the rubric, the reply and the conversation, inspects the workspace, and returns a score from 0 to 10 with strengths and issues. Web tools are added for tests that set `judge_tools`.
 
-`--judge none` leaves `quality.md` as a template to fill in by hand. You can score later with `python -m localaitest judge <session>`.
+`--judge none` leaves `quality.md` as a template to fill in by hand. You can score later with `python src judge <session>`.
 
 ## Connection files
 
@@ -135,15 +168,15 @@ API keys are read from an env var or from the local-agent plugin's env file. The
 ```jsonc
 { "name": "my-plan", "mode": "mcp", "description": "...",
   "defaults": { "timeout_min": 15 },
-  "tests": [ "../tests/mcp/01_knowledge.md",
-             { "file": "../tests/mcp/06_long_context.md", "id": "long-context-128k",
+  "tests": [ "../tasks/mcp/01_knowledge.md",
+             { "file": "../tasks/mcp/06_long_context.md", "id": "long-context-128k",
                "timeout_min": 40, "repeat": 2, "enabled": true,
                "params": { "temperature": 0 }, "vars": { "context_tokens": 128000 } } ] }
 ```
 
 Priority, lowest first: plan `defaults`, the test's front matter, the plan entry, then CLI flags.
 
-## Test case files
+## Task files
 
 ```markdown
 ---
@@ -168,9 +201,9 @@ Check types: `regex`, `not_regex`, `json` (required keys and types, `equals`, `e
 
 ### Included tests
 
-**mcp** (`testplans/mcp_default.json`, `mcp_quick.json`): knowledge, math reasoning, Python coding with hidden tests, strict JSON extraction, tool calling, needle-in-haystack at 32k and 128k, multi-turn memory, summarization under limits, multilingual (EN/UK/PL), hallucination calibration, vision.
+**mcp** (`benchmarks/plans/mcp_default.json`, `mcp_quick.json`): knowledge, math reasoning, Python coding with hidden tests, strict JSON extraction, tool calling, needle-in-haystack at 32k and 128k, multi-turn memory, summarization under limits, multilingual (EN/UK/PL), hallucination calibration, vision.
 
-**acp** (`testplans/acp_default.json`, `acp_quick.json`): scripted IT question, web research with sources, C# algorithmic CLI (`dotnet build`/`dotnet test`), Astro portfolio for Eduard Smilyi (`npm run build`), Django + SQLite full-stack app with animations (`manage.py check/migrate/test`).
+**acp** (`benchmarks/plans/acp_default.json`, `acp_quick.json`): scripted IT question, web research with sources, C# algorithmic CLI (`dotnet build`/`dotnet test`), Astro portfolio for Eduard Smilyi (`npm run build`), Django + SQLite full-stack app with animations (`manage.py check/migrate/test`).
 
 Notes:
 - Claude Code's built-in `WebSearch` is a server-side Anthropic tool, so on a local model the agent has to rely on `WebFetch`. opencode has its own web fetch tool.
