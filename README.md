@@ -1,6 +1,6 @@
 # AI Benchmark
 
-Benchmark harness for local LLM setups. It runs a **test plan** (JSON) made of **tasks** (Markdown) against one **connection** (JSON). It meters every LLM request and writes a results folder for each session, with the full conversation, the code the model produced, speed and token metrics, and a quality score.
+Benchmark harness for local LLM setups. It runs a **test plan** (JSON) made of **tasks** (Markdown) against one **connection** (JSONC). It meters every LLM request and writes a results folder for each session, with the full conversation, the code the model produced, speed and token metrics, and a quality score.
 
 Two modes:
 
@@ -35,14 +35,14 @@ results/                 one folder per session (not in git)
 
 ```powershell
 # bare model, 3 quick tests
-python src mcp -c benchmarks/connections/mcp_strata_openai.json -p benchmarks/plans/mcp_quick.json -l qwen4
+python src mcp -c benchmarks/connections/mcp_strata_openai.jsonc -p benchmarks/plans/mcp_quick.json -l qwen4
 
 # all bare-model tests, judged by Claude Code
-python src mcp -c benchmarks/connections/mcp_strata_openai.json -p benchmarks/plans/mcp_default.json -l qwen4 --judge claude
+python src mcp -c benchmarks/connections/mcp_strata_openai.jsonc -p benchmarks/plans/mcp_default.json -l qwen4 --judge claude
 
 # agent tests with opencode (ACP) or Claude Code on the local model
-python src acp -c benchmarks/connections/acp_opencode.json     -p benchmarks/plans/acp_default.json -l qwen4-opencode
-python src acp -c benchmarks/connections/acp_claude_local.json -p benchmarks/plans/acp_default.json -l qwen4-claude --only it-question,web-research
+python src acp -c benchmarks/connections/acp_opencode.jsonc     -p benchmarks/plans/acp_default.json -l qwen4-opencode
+python src acp -c benchmarks/connections/acp_claude_local.jsonc -p benchmarks/plans/acp_default.json -l qwen4-claude --only it-question,web-research
 
 python src list -p benchmarks/plans/acp_default.json                      # what is in a plan
 python src mcp ... --dry-run                                       # validate files, show what would run
@@ -128,7 +128,7 @@ results/<label>_<mode>_<YYYY-MM-DD_HH-MM-SS>/
 
 ## Connection files
 
-One JSON shape (comments allowed); `"mode"` selects the schema.
+Connection files are JSONC (`.jsonc`: JSON with `//` and `/* */` comments and trailing commas); `"mode"` selects the schema. An old `.json` path, or a name without extension, still finds the `.jsonc` file.
 
 ```jsonc
 // mcp: bare model
@@ -156,10 +156,10 @@ One JSON shape (comments allowed); `"mode"` selects the schema.
 Placeholders: `{proxy_url}`, `{upstream_url}`, `{workspace}`, `{run_dir}`, `{model}`, `{env:NAME}`.
 
 The included connections target the Strata server on port 8080:
-- `mcp_strata_openai.json` and `mcp_strata_anthropic.json`: the bare model.
-- `acp_opencode.json`: opencode over ACP.
-- `acp_opencode_run.json`: `opencode run`.
-- `acp_claude_local.json`: Claude Code with the `local-agent` plugin env, which is what `claude-local` uses. It runs with `bypassPermissions` so it can build and test without prompts. The agent works in the run's workspace folder, but the commands it runs are not sandboxed.
+- `mcp_strata_openai.jsonc` and `mcp_strata_anthropic.jsonc`: the bare model.
+- `acp_opencode.jsonc`: opencode over ACP.
+- `acp_opencode_run.jsonc`: `opencode run`.
+- `acp_claude_local.jsonc`: Claude Code with the `local-agent` plugin env, which is what `claude-local` uses. It runs with `bypassPermissions` so it can build and test without prompts. The agent works in the run's workspace folder, but the commands it runs are not sandboxed.
 
 API keys are read from an env var or from the local-agent plugin's env file. They never appear in the results.
 

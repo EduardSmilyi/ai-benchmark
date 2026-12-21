@@ -16,15 +16,15 @@ from quality.judge import Judge
 from version import __version__
 
 EPILOG = """examples:
-  python src mcp --connection benchmarks/connections/mcp_strata_openai.json --plan benchmarks/plans/mcp_quick.json --label qwen4
-  python src acp --connection benchmarks/connections/acp_opencode.json --plan benchmarks/plans/acp_default.json --label qwen4-opencode --judge claude
+  python src mcp --connection benchmarks/connections/mcp_strata_openai.jsonc --plan benchmarks/plans/mcp_quick.json --label qwen4
+  python src acp --connection benchmarks/connections/acp_opencode.jsonc --plan benchmarks/plans/acp_default.json --label qwen4-opencode --judge claude
   python src list --plan benchmarks/plans/acp_default.json
-  python src judge results/qwen4_mcp_2026-12-16_10-00-00
+  python src judge results/mcp_2026-12-16_10-00-00_qwen4
 """
 
 
 def _common(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--connection", "-c", required=True, help="connection JSON file")
+    p.add_argument("--connection", "-c", required=True, help="connection JSONC file (comments allowed)")
     p.add_argument("--plan", "-p", required=True, help="test plan JSON file")
     p.add_argument("--label", "-l", required=True, help="label used in the session folder name")
     p.add_argument("--only", help="comma-separated test ids or tags to run")

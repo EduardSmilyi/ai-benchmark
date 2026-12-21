@@ -3,7 +3,7 @@ import json
 import pytest
 
 from config.connection import load_connection
-from config.jsonc import load_json, strip_json_comments
+from config.jsonc import find_jsonc, load_json, strip_json_comments
 from config.plan import build_tasks, load_plan
 from config.task import apply_settings, parse_task_file, render
 from config.values import ConfigError, read_env_file, redact, resolve_glob_path, substitute
@@ -131,6 +131,26 @@ def test_bundled_plans_load(path):
         assert all(image.is_file() for image in t.images)
 
 
-@pytest.mark.parametrize("path", sorted((ROOT / "benchmarks/connections").glob("*.json")), ids=lambda p: p.stem)
+CONNECTION_FILES = sorted((ROOT / "benchmarks/connections").glob("*.json*"))
+
+
+def test_connection_files_are_jsonc():
+    assert CONNECTION_FILES and all(p.suffix == ".jsonc" for p in CONNECTION_FILES)
+
+
+@pytest.mark.parametrize("path", CONNECTION_FILES, ids=lambda p: p.stem)
 def test_bundled_connections_load(path):
     assert path.name.startswith(load_connection(path).mode)
+
+
+def test_find_jsonc_falls_back_to_renamed_file(tmp_path):
+    new = tmp_path / "c.jsonc"
+    new.write_text('// comment\n{"mode": "mcp", "api": {"format": "openai", "base_url": "http://x/v1", "model": "m",}}',
+                   encoding="utf-8")
+    assert find_jsonc(tmp_path / "c.json") == new
+    assert find_jsonc(tmp_path / "c") == new
+    assert find_jsonc(new) == new
+    assert load_connection(tmp_path / "c.json").path == new.resolve()
+    (tmp_path / "d.json").write_text("{}", encoding="utf-8")
+    assert find_jsonc(tmp_path / "d") == tmp_path / "d.json"
+    assert find_jsonc(tmp_path / "missing.json") == tmp_path / "missing.json"

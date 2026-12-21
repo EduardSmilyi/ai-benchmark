@@ -8,7 +8,7 @@ from functools import cached_property
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .jsonc import load_json
+from .jsonc import find_jsonc, load_json
 from .values import MODES, ConfigError, read_env_file, redact, resolve_glob_path
 
 AGENT_DRIVERS = ("acp", "claude-cli", "opencode-run")
@@ -68,10 +68,10 @@ class Connection:
 
 
 def load_connection(path: str | Path) -> Connection:
-    p = Path(path).resolve()
+    p = find_jsonc(path).resolve()
     raw = load_json(p)
     if not isinstance(raw, dict):
-        raise ConfigError(f"{p}: connection must be a JSON object")
+        raise ConfigError(f"{p}: connection must be a JSON(C) object")
     mode = raw.get("mode")
     if mode not in MODES:
         raise ConfigError(f"{p}: 'mode' must be one of {MODES}")

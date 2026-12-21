@@ -86,7 +86,7 @@ class Session:
     def __post_init__(self) -> None:
         self.label = safe_name(self.label)
         self.started = datetime.now()
-        self.dir = self.out_dir / f"{self.label}_{self.conn.mode}_{self.started:%Y-%m-%d_%H-%M-%S}"
+        self.dir = self.out_dir / f"{self.conn.mode}_{self.started:%Y-%m-%d_%H-%M-%S}_{self.label}"
         self.recorder = Recorder(save_raw=self.save_raw)
         self.proxy: MeteringProxy | None = None
         self.model: dict = {}

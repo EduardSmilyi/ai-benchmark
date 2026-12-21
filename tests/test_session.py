@@ -25,7 +25,7 @@ def test_session_end_to_end(write, llm, tmp_path, capsys):
     assert main(["mcp", "-c", str(conn), "-p", str(plan), "-l", "my label", "--repeat", "2", "--judge", "none",
                  "--out", str(out)]) == 0
     session = next(out.iterdir())
-    assert session.name.startswith("my-label_mcp_")
+    assert session.name.endswith("_my-label")
     assert sorted(p.name for p in session.iterdir()) == ["01_cap_r1", "02_cap_r2", "session.json", "summary.csv",
                                                          "summary.json", "summary.md"]
     data = json.loads((session / "summary.json").read_text(encoding="utf-8"))
@@ -44,14 +44,14 @@ def test_session_end_to_end(write, llm, tmp_path, capsys):
 
 
 def test_dry_run_creates_nothing(tmp_path, capsys):
-    args = ["acp", "-c", str(CONNECTIONS / "acp_opencode.json"), "-p", str(PLANS / "acp_default.json"), "-l", "x",
+    args = ["acp", "-c", str(CONNECTIONS / "acp_opencode.jsonc"), "-p", str(PLANS / "acp_default.json"), "-l", "x",
             "--judge", "none", "--dry-run", "--out", str(tmp_path / "r")]
     assert main(args) == 0
     assert "05_django-fullstack" in capsys.readouterr().out and not (tmp_path / "r").exists()
 
 
 def test_cli_errors(capsys):
-    mcp = str(CONNECTIONS / "mcp_strata_openai.json")
+    mcp = str(CONNECTIONS / "mcp_strata_openai.jsonc")
     assert main(["acp", "-c", mcp, "-p", str(PLANS / "acp_quick.json"), "-l", "x"]) == 2
     assert main(["mcp", "-c", mcp, "-p", str(PLANS / "mcp_quick.json"), "-l", "x", "--dry-run", "--param", "bad"]) == 2
     assert "use it with the 'mcp' command" in capsys.readouterr().err
