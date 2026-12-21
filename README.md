@@ -203,7 +203,7 @@ Check types: `regex`, `not_regex`, `json` (required keys and types, `equals`, `e
 
 **mcp** (`benchmarks/plans/mcp_default.json`, `mcp_quick.json`): knowledge, math reasoning, Python coding with hidden tests, strict JSON extraction, tool calling, needle-in-haystack at 32k and 128k, multi-turn memory, summarization under limits, multilingual (EN/UK/PL), hallucination calibration, vision.
 
-**acp** (`benchmarks/plans/acp_default.json`, `acp_quick.json`): scripted IT question, web research with sources, C# algorithmic CLI (`dotnet build`/`dotnet test`), Astro portfolio for Eduard Smilyi (`npm run build`), Django + SQLite full-stack app with animations (`manage.py check/migrate/test`).
+**acp** (`benchmarks/plans/acp_default.json`, `acp_quick.json`): scripted IT question, web research with sources, C# algorithmic CLI (`dotnet build`/`dotnet test`), Astro portfolio for Eduard Smilyi (`npm run build`), Django + SQLite full-stack app with animations (`manage.py check/migrate/test`). The three coding tasks must also leave a `test.bat` (build and test, run by the checks) and a `run.bat` (start the result: the C# CLI on its samples, the site preview, the Django server) in their workspace.
 
 Notes:
 - Claude Code's built-in `WebSearch` is a server-side Anthropic tool, so on a local model the agent has to rely on `WebFetch`. opencode has its own web fetch tool.

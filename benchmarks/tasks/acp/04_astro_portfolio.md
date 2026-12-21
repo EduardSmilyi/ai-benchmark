@@ -15,10 +15,16 @@ Design and content:
 - Put all personal content (bio, skills, projects, experience, links) in one data file, `src/data/profile.ts`, so it is easy to edit. Use clearly marked placeholder text for facts you do not know — do not invent real employers or clients.
 - At least one extra page: `/projects/[slug]` detail pages generated from the data file.
 
+Run scripts (required, the grader runs `test.bat`), in the current directory:
+- `test.bat` — installs dependencies when `node_modules` is missing, then runs `npm run build`, exiting with the build's exit code.
+- `run.bat` — builds the site when `dist` is missing, then serves it with `npm run preview` (it keeps running until Ctrl+C).
+
+Both scripts must start with `cd /d "%~dp0"` so they work from any folder, must not use `pause` or wait for input (only the server started by `run.bat` keeps running), and must exit with a non-zero code when a step fails. Run both yourself before you finish.
+
 Make sure `npm install` and `npm run build` succeed, and fix any errors before you finish. Add a short `README.md` (how to run, how to edit content).
 
 ## Rubric
-Judge as a senior frontend/design reviewer: visual ambition and coherence of the art direction, quality of the design system, richness and polish of animations (with reduced-motion support), responsiveness, accessibility, code organisation (components, data file, dynamic routes), and a clean production build. Generic template-looking output or a failed build scores low.
+Judge as a senior frontend/design reviewer: visual ambition and coherence of the art direction, quality of the design system, richness and polish of animations (with reduced-motion support), responsiveness, accessibility, code organisation (components, data file, dynamic routes), and a clean production build. Generic template-looking output or a failed build scores low. `test.bat` and `run.bat` exist and work from any folder; `test.bat` passes.
 
 ## Checks
 ```json
@@ -29,6 +35,11 @@ Judge as a senior frontend/design reviewer: visual ambition and coherence of the
   {"type": "shell", "label": "npm install + build", "cmd": "npm install --no-audit --no-fund && npm run build", "timeout_s": 1200},
   {"type": "file_exists", "label": "built index.html", "glob": "dist/index.html"},
   {"type": "file_exists", "label": ">= 6 project pages built", "glob": "dist/projects/*/index.html", "min_count": 6},
-  {"type": "regex", "label": "reduced-motion support", "target": "file:src/**/*.*", "pattern": "prefers-reduced-motion"}
+  {"type": "regex", "label": "reduced-motion support", "target": "file:src/**/*.*", "pattern": "prefers-reduced-motion"},
+  {"type": "file_exists", "label": "test.bat exists", "glob": "test.bat"},
+  {"type": "file_exists", "label": "run.bat exists", "glob": "run.bat"},
+  {"type": "not_regex", "label": "no pause in test.bat", "target": "file:test.bat", "pattern": "^\\s*pause\\b", "flags": "im"},
+  {"type": "shell", "label": "test.bat", "cmd": ".\\test.bat", "timeout_s": 1200},
+  {"type": "regex", "label": "run.bat serves the site", "target": "file:run.bat", "pattern": "npm run preview|astro preview"}
 ]
 ```

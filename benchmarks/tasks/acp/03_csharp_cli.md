@@ -24,10 +24,16 @@ Structure (all in the current directory):
 - `samples/` — at least two sample input files, one with a cycle
 - `README.md` — usage examples with real output
 
+Run scripts (required, the grader runs them), in the current directory:
+- `test.bat` — builds the solution and runs all tests (`dotnet test`), exiting with the test result's exit code.
+- `run.bat` — builds the app once, then runs every command on the sample files: `order` on a valid sample and on the cyclic one, `path`, `impact`, `stats`, one command with `--json`, and `--help`. Print a heading line before each command. The expected non-zero exits (the cycle, a missing path) must not stop the script; `run.bat` exits 0 when every command behaved as documented.
+
+Both scripts must start with `cd /d "%~dp0"` so they work from any folder, must not use `pause` or wait for input, and must exit with a non-zero code when a step fails. Run both yourself before you finish.
+
 Build and run the tests yourself, and fix any failures before you finish.
 
 ## Rubric
-Correct algorithms (deterministic Kahn/DFS topo sort, Tarjan SCC reporting all cycles, Dijkstra with weights, reverse-reachability with distances, weighted critical path); clean separation of concerns and idiomatic modern C#; all commands and --json implemented; meaningful exit codes and error messages; tests are real and pass; README accurate. Build/test check failures weigh heavily.
+Correct algorithms (deterministic Kahn/DFS topo sort, Tarjan SCC reporting all cycles, Dijkstra with weights, reverse-reachability with distances, weighted critical path); clean separation of concerns and idiomatic modern C#; all commands and --json implemented; meaningful exit codes and error messages; tests are real and pass; README accurate. Build/test check failures weigh heavily. `test.bat` and `run.bat` exist, work from any folder and pass.
 
 ## Checks
 ```json
@@ -37,6 +43,11 @@ Correct algorithms (deterministic Kahn/DFS topo sort, Tarjan SCC reporting all c
   {"type": "file_exists", "label": "sample inputs", "glob": "samples/*", "min_count": 2},
   {"type": "shell", "label": "dotnet build", "cmd": "dotnet build --nologo -v q", "timeout_s": 900},
   {"type": "shell", "label": "dotnet test", "cmd": "dotnet test --nologo -v q", "timeout_s": 900, "pattern": "Passed!|passed"},
-  {"type": "regex", "label": ">= 15 test methods", "target": "file:tests/**/*.cs", "pattern": "\\[(Fact|Theory)\\]", "min_count": 15}
+  {"type": "regex", "label": ">= 15 test methods", "target": "file:tests/**/*.cs", "pattern": "\\[(Fact|Theory)\\]", "min_count": 15},
+  {"type": "file_exists", "label": "test.bat exists", "glob": "test.bat"},
+  {"type": "file_exists", "label": "run.bat exists", "glob": "run.bat"},
+  {"type": "not_regex", "label": "no pause in scripts", "target": "file:test.bat+file:run.bat", "pattern": "^\\s*pause\\b", "flags": "im"},
+  {"type": "shell", "label": "test.bat", "cmd": ".\\test.bat", "timeout_s": 900},
+  {"type": "shell", "label": "run.bat", "cmd": ".\\run.bat", "timeout_s": 900, "pattern": "->"}
 ]
 ```
