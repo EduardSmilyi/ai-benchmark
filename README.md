@@ -7,9 +7,9 @@ Two modes:
 | mode | what is tested | how |
 |---|---|---|
 | `mcp` | the **bare model** over its HTTP API (OpenAI or Anthropic format) | direct chat requests: single and multi-turn, tools, images, long context |
-| `acp` | the model **driven by an agent** | `opencode acp` (Agent Client Protocol), Claude Code in print mode (`claude-local` setup), or `opencode run` |
+| `acp` | the model **driven by an agent** | `opencode acp` (Agent Client Protocol), Claude Code in print mode (`claude-local` for the local model, `claude` for Anthropic's models), or `opencode run` |
 
-It needs Python 3.11+ and no Python packages. Plans and drivers use external tools where needed: `claude` (the judge and the `claude-cli` driver), `opencode` (the `acp` and `opencode-run` drivers), and the .NET SDK, Node.js and Python for the build checks of the agent tasks.
+It needs Python 3.11+ and no Python packages. Plans and drivers use external tools where needed: `claude` (the judge and the `claude-cli` driver), `claude-local` (the local-agent plugin's launcher, for `acp_claude_local.jsonc`), `opencode` (the `acp` and `opencode-run` drivers), and the .NET SDK, Node.js and Python for the build checks of the agent tasks.
 
 ## Project layout
 
@@ -43,6 +43,9 @@ python src mcp -c benchmarks/connections/mcp_strata_openai.jsonc -p benchmarks/p
 # agent tests with opencode (ACP) or Claude Code on the local model
 python src acp -c benchmarks/connections/acp_opencode.jsonc     -p benchmarks/plans/acp_default.json -l qwen4-opencode
 python src acp -c benchmarks/connections/acp_claude_local.jsonc -p benchmarks/plans/acp_default.json -l qwen4-claude --only it-question,web-research
+
+# the same tests with Claude Code on Anthropic's models, as a baseline (uses your Claude plan)
+python src acp -c benchmarks/connections/acp_claude.jsonc -p benchmarks/plans/acp_default.json -l claude-sonnet --agent-model sonnet
 
 python src list -p benchmarks/plans/acp_default.json                      # what is in a plan
 python src mcp ... --dry-run                                       # validate files, show what would run
@@ -155,11 +158,14 @@ Connection files are JSONC (`.jsonc`: JSON with `//` and `/* */` comments and tr
 
 Placeholders: `{proxy_url}`, `{upstream_url}`, `{workspace}`, `{run_dir}`, `{model}`, `{env:NAME}`.
 
-The included connections target the Strata server on port 8080:
+The included connections target the Strata server on port 8080, except `acp_claude.jsonc`:
 - `mcp_strata_openai.jsonc` and `mcp_strata_anthropic.jsonc`: the bare model.
 - `acp_opencode.jsonc`: opencode over ACP.
 - `acp_opencode_run.jsonc`: `opencode run`.
-- `acp_claude_local.jsonc`: Claude Code with the `local-agent` plugin env, which is what `claude-local` uses. It runs with `bypassPermissions` so it can build and test without prompts. The agent works in the run's workspace folder, but the commands it runs are not sandboxed.
+- `acp_claude_local.jsonc`: Claude Code on the local model, started with the `claude` command.
+- `acp_claude.jsonc`: Claude Code on Anthropic's models, started with `claude` and your normal login. Pick a model with `--agent-model opus` or `"model"`; otherwise it is your account's default.
+
+Both Claude Code connections run with `bypassPermissions` so the agent can build and test without prompts. The agent works in the run's workspace folder, but the commands it runs are not sandboxed.
 
 API keys are read from an env var or from the local-agent plugin's env file. They never appear in the results.
 

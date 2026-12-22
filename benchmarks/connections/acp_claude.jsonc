@@ -1,0 +1,29 @@
+// Claude Code with Anthropic's own models: a cloud baseline for the local ones.
+// It uses your normal `claude` login, so runs count against your plan's usage limits (or are
+// billed to ANTHROPIC_API_KEY if that is set).
+// bypassPermissions lets the agent run builds and tests without prompts: it acts only in the
+// run's workspace folder, but commands it runs are not sandboxed.
+{
+  "mode": "acp",
+  "name": "claude-code",
+  "agent": {
+    "driver": "claude-cli",
+    "command": ["claude"],
+    // user-level settings (plugins, hooks, default model) are skipped, as claude-local does
+    "args": ["--setting-sources", "project,local", "--permission-mode", "bypassPermissions"],
+    // "model": "opus",   // optional: opus, sonnet, haiku or a full id; same as --agent-model
+    // anything that would send the run to a local server or another model
+    "unset_env": ["ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
+                  "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+                  "CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_MAX_CONTEXT_TOKENS", "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+                  "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT"],
+    "env": {
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+    },
+    "upstream_base_url": "https://api.anthropic.com",
+    "redirect": {
+      "env": { "ANTHROPIC_BASE_URL": "{proxy_url}" }
+    }
+  },
+  "proxy": true
+}

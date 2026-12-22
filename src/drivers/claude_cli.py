@@ -1,7 +1,7 @@
-"""acp mode: Claude Code in print mode (`claude -p --output-format stream-json`) on the local model.
+"""acp mode: Claude Code in print mode (`-p --output-format stream-json`).
 
-Runs `claude` directly with the local-agent env file (what `claude-local` does) so the
-harness can point ANTHROPIC_BASE_URL at its metering proxy.
+The connection picks the command: `claude-local` for the local model, `claude` for
+Anthropic's models. Its "redirect" block points Claude Code at the metering proxy.
 """
 
 from __future__ import annotations
